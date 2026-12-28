@@ -1,0 +1,7 @@
+config.json
+books/
+out/
+*.log
+.env
+test/results*
+test/with-key.ps1
