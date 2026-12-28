@@ -1,5 +1,7 @@
 # Coloring book skill
 
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/zinoone)
+
 Turn one word into a printable kids' coloring book: cover, 10 drawings and a fun fact page, as a PDF.
 
 ```
@@ -94,6 +96,10 @@ Plans that were not perfect only needed one word replaced, which happens by itse
 | `engine/animals.mjs` | Names and fun facts |
 | `examples/` | Books with hand-written drawings |
 | `test/` | `node test/test.mjs`, and `node test/models.mjs <model>` to try your own model |
+
+## Support
+
+This skill is free. If it helped you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/zinoone). Thank you!
 
 ## License
 
