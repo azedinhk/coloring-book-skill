@@ -15,13 +15,14 @@ const uses = (n, p) => STAGES[n].toString().includes(`k.a('${p}'`), KIND = Objec
 /** Scenes for a new book: big stages that no earlier book has, then mixed scenes, one of each layout, made of parts that are seldom used together. try: another number gives other scenes. */
 export function pickScenes({ species, theme, slug }, library = {}, n = 10, keep = [], attempt = 0) {
   const others = Object.entries(library).filter(([s]) => s !== slug).map(([, b]) => b.scenes ?? []), used = {}; [...others.flat(), ...keep].forEach(s => keys(s).forEach(q => used[q] = (used[q] ?? 0) + 1));
+  const poses = s => { const q = s.split('.'); return isMix(s) ? [q[1], q[3], q[6], q[8]].filter(Boolean).join(' ') : s; }, same = new Set([...Object.entries(library).filter(([s, b]) => s !== slug && b.species === species).flatMap(([, b]) => b.scenes ?? []), ...keep].map(poses)); // the same animal never gets the same poses again
   const r = rng(`${species} ${theme ?? ''} ${slug ?? ''} ${attempt}`), MOST = { peek: 4, sleep: 1, belly: 1, back: 1, hang: 1 }, count = {}, out = [...new Set(keep)].slice(0, n), big = Math.max(0, Math.min(n - out.length, (others.length ? 2 : 6) - keep.filter(s => STAGES[s]).length));
   for (const s of Object.keys(STAGES).filter(s => !used['stage ' + s] && !(ODD[theme] ?? []).includes(s)).map(s => [r(), s]).sort((a, b) => a[0] - b[0]).map(a => a[1])) { if (out.length >= keep.length + big) break; if ((count[KIND[s]] ?? 0) >= (MOST[KIND[s]] ?? 2)) continue; count[KIND[s]] = (count[KIND[s]] ?? 0) + 1; out.push(s); }
   const layouts = Object.keys(LAYOUTS), left = [];
   while (out.length < n) {
     if (!left.length) left.push(...layouts.map(l => [out.filter(s => s.split('.')[1] === l).length + r() * (attempt > 1 ? 4 : .9), l]).sort((a, b) => a[0] - b[0]).map(a => a[1])); const l = left.shift(), mine = out.filter(isMix).flatMap(s => s.split('.').slice(2));
-    let best = null; for (let i = 0; i < 150; i++) { const s = randomMix(r, theme, l), c = keys(s).reduce((a, q) => a + (used[q] ?? 0) * (q.startsWith('poses') ? 3 : 1), 0) + s.split('.').slice(2).filter(x => x && x !== 'floor' && mine.includes(x)).length * .7; if (!best || c < best[0]) best = [c, s]; }
-    keys(best[1]).forEach(q => used[q] = (used[q] ?? 0) + 1); out.push(best[1]);
+    let best = null; for (let i = 0; i < 150; i++) { const s = randomMix(r, theme, l), c = keys(s).reduce((a, q) => a + (used[q] ?? 0) * (q.startsWith('poses') ? 3 : 1), 0) + s.split('.').slice(2).filter(x => x && x !== 'floor' && mine.includes(x)).length * .7 + (same.has(poses(s)) ? 9 : 0); if (!best || c < best[0]) best = [c, s]; }
+    keys(best[1]).forEach(q => used[q] = (used[q] ?? 0) + 1); same.add(poses(best[1])); out.push(best[1]);
   }
   // big stages and mixed scenes in turn, never two pages of one layout next to each other
   const line = [], kind = s => isMix(s) ? s.split('.')[1] : KIND[s], a = out.filter(s => !isMix(s)), b = out.filter(isMix), step = Math.max(1, Math.round(n / (a.length || 1))); while (a.length || b.length) { const s = a.length && (line.length % step === 0 || !b.length) ? a : b, i = s.findIndex(x => kind(x) !== (line.length ? kind(line.at(-1)) : '')); line.push(...s.splice(Math.max(0, i), 1)); } return line;
