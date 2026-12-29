@@ -8,4 +8,12 @@ for (const k of Object.keys(ANIMALS)) for (const j of junk) { const { plan } = c
 const g = clean('panda', { name: 'Playful Pandas', mood: 'Cozy', food: 'leaf', scenes: choices('panda').pick }); assert.deepEqual(g.fixed, []); assert.equal(g.plan.title, 'Playful Pandas: A Cozy Coloring Book for Kids');
 for (const [n, bad] of [['Pandas Playful Pals', 1], ['Pandas Pals', 1], ['Panda Pals', 0], ['Sweet Little Pandas', 0]]) assert.equal(clean('panda', { ...g.plan, title: undefined, mood: 'Cozy', name: n }).fixed.length, bad, n);
 assert.equal(clean('redpanda', { name: 'Rosy Red Pandas' }).plan.title.split(':')[0], 'Rosy Red Pandas');
+// no doubles: 24 books in a row, no scene twice, never two of the same layout next to each other in a book, and the fingerprints find a copy, also a mirrored one
+const { pickScenes, likeness, compare } = await import('../engine/doubles.mjs'), { STAGES } = await import('../engine/stages.mjs'), { isMix, badMix } = await import('../engine/mix.mjs'), { THEMES, stagePage } = await import('../engine/themes.mjs'), { Pen } = await import('../engine/draw.mjs');
+const lib = {}, seen = new Set(), sp = Object.keys(SPECIES), th = [undefined, ...Object.keys(THEMES)];
+for (let i = 0; i < 24; i++) { const b = { species: sp[i * 7 % sp.length], theme: th[i % th.length], slug: 'b' + i }; b.scenes = pickScenes(b, lib); lib[b.slug] = b; assert.equal(b.scenes.length, 10);
+  b.scenes.forEach((s, j) => { assert(!seen.has(s), 'again: ' + s); seen.add(s); assert(STAGES[s] || (isMix(s) && !badMix(s)), s); const c = new Pen(); stagePage(s, b.theme, { ...SPECIES[b.species], name: b.species }, j).draw(c); assert(c.box[2] > c.box[0]); }); }
+assert.deepEqual(pickScenes({ species: 'cat', slug: 'x' }, lib), pickScenes({ species: 'cat', slug: 'x' }, lib), 'the same question gives the same pages');
+const dots = f => Buffer.from(Uint8Array.from({ length: 2304 }, (_, i) => f(i % 48, i / 48 | 0) ? 255 : 0)).toString('base64'), A = dots((x, y) => x < 20 && y < 30), B = dots((x, y) => x > 27 && y < 30), D = dots((x, y) => y > 36);
+assert(likeness(A, A) > .99 && likeness(A, B) > .99 && likeness(A, D) < .3); assert.equal(compare([A, D, B], 'me').length, 1); assert.equal(compare([A], 'me', { me: { pages: [A] }, other: { pages: [B] } }).length, 1);
 console.log('All tests passed.');

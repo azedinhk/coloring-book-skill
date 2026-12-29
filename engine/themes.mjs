@@ -1,6 +1,7 @@
 // Theme books: the same animals, but every page belongs to one theme (pirates, space, bakery...).
 // An object is drawn in a box from -40 to 40, so it can be held, waved or placed beside the animal. A "front" hides the body: top edge y = 84.
-import { animal, P, both, smooth, ellipse, leaf, rrect, poly, scallop, tube, star, heart, curve } from './cute.mjs';
+import { animal, paws, P, both, smooth, ellipse, leaf, rrect, poly, scallop, tube, star, heart, curve } from './cute.mjs';
+import { STAGES } from './stages.mjs'; import { isMix, mixStage, mixText } from './mix.mjs';
 const e = ellipse, r = rrect, t = tube, C = { red: '#e8605f', blue: '#58a7d8', yel: '#f7cf4a', grn: '#7fae5b', brn: '#a9805d', pnk: '#f6a5b8', org: '#f59b35', gry: '#c9ced6', tan: '#e6c48f', pur: '#a98bd0', wht: '#fff' };
 const f = (c, s, k, w = 1) => c.shape(s, { color: C[k] ?? k, w }), l = (c, ...L) => c.lines(L, { w: .75 }), ls = (c, ...L) => L.forEach(p => c.line(p, { w: .75, straight: true }));
 
@@ -69,7 +70,7 @@ const FRONT = {
   bed: () => c => { c.within(r(-130, 84, 260, 136, 18), { color: C.blue }, () => { [[-86, 150], [-30, 188], [34, 150], [90, 188]].forEach(([x, y]) => P.star(c, x, y, 17)); c.line([[-134, 118], [134, 118]], { w: 1 }); }); },
   sand: () => c => { f(c, smooth([[-160, 218], [-110, 130], [-50, 90], [50, 90], [110, 130], [160, 218], [0, 226]], 14), 'tan'); P.star(c, -52, 164, 24); f(c, [leaf(56, 190, 40, 24, -90), leaf(56, 190, 38, 22, -130), leaf(56, 190, 38, 22, -50)], 'pnk', .9); c.dots([[0, 140], [10, 200], [-96, 196], [100, 176], [-10, 178]], 2.5); },
 };
-const HAT = {
+export const HAT = {
   none: null, party: q => P.partyHat(q, -86), crown: q => P.crown(q, -78), wool: q => P.woolHat(q, -48, 88), flowers: q => [[-50, -74, 15], [-26, -88, 16], [0, -95, 18], [26, -88, 16], [50, -74, 15]].forEach(a => P.flower(q, ...a)),
   santa: q => { f(q, smooth([[-70, -66], [-46, -118], [10, -150], [66, -132], [92, -92], [64, -104], [70, -66]]), 'red'); f(q, e(94, -84, 16), 'wht'); f(q, r(-82, -84, 164, 28, 13), 'wht'); },
   witch: q => { f(q, smooth([[-50, -78], [-26, -128], [10, -172], [22, -160], [26, -126], [50, -78]], 12), 'pur'); f(q, e(0, -76, 98, 17), 'pur'); f(q, r(-49, -100, 98, 18, 3), 'org'); f(q, r(-13, -104, 26, 25, 4), 'yel', .9); },
@@ -84,7 +85,7 @@ const HAT = {
   top: q => { f(q, r(-46, -152, 92, 80, 5), 'pur'); f(q, r(-46, -98, 92, 18, 2), 'yel'); f(q, e(0, -76, 80, 14), 'pur'); },
   phones: q => { f(q, t([[-104, 0], [-84, -80], [0, -108], [84, -80], [104, 0]], 13), 'gry'); both(k => f(q, r(k * 102 - 17, -14, 34, 52, 15), 'red')); },
 };
-const sky = { none: () => {}, stars: (c, h) => [[-148, -70, 14], [148, -104, 17], [170, -40, 9]].forEach(([x, y, q]) => P.star(c, x, y - h, q)), hearts: (c, h) => [[-146, -66, 15], [146, -96, 18], [172, -48, 11]].forEach(([x, y, q]) => P.heart(c, x, y - h, q)),
+export const sky = { none: () => {}, stars: (c, h) => [[-148, -70, 14], [148, -104, 17], [170, -40, 9]].forEach(([x, y, q]) => P.star(c, x, y - h, q)), hearts: (c, h) => [[-146, -66, 15], [146, -96, 18], [172, -48, 11]].forEach(([x, y, q]) => P.heart(c, x, y - h, q)),
   flakes: (c, h) => [[-150, -60], [150, -96], [166, -30]].forEach(([x, y]) => [0, 60, 120].forEach(a => { const q = a / 57.3; c.line([[x - 16 * Math.cos(q), y - h - 16 * Math.sin(q)], [x + 16 * Math.cos(q), y - h + 16 * Math.sin(q)]], { w: .85 }); })), sun: (c, h) => { P.sun(c, -156, -92 - h, 20); P.cloud(c, 158, -92 - h, 36); },
   bats: (c, h) => { c.at({ x: -160, y: -70 - h, s: .7 }, () => OBJ.bat(c)); c.at({ x: 162, y: -100 - h, s: .85 }, () => OBJ.bat(c)); }, notes: (c, h) => { c.at({ x: -156, y: -64 - h, s: .55 }, () => OBJ.note(c)); c.at({ x: 158, y: -96 - h, s: .7 }, () => OBJ.note(c)); }, butterflies: (c, h) => { P.butterfly(c, -158, -70 - h, 24); P.butterfly(c, 158, -100 - h, 28); }, rain: (c, h) => { P.cloud(c, 160, -100 - h, 38); [[134, -58], [158, -48], [182, -58], [-150, -60], [-168, -30]].forEach(([x, y]) => f(c, smooth([[x, y - h - 11], [x - 7, y - h + 5], [x, y - h + 12], [x + 7, y - h + 5]]), 'blue', .8)); } };
 
@@ -111,28 +112,34 @@ export const THEMES = {
   rainy: { word: 'Rainy Day', line: 'A Splashy', hat: 'rain', sky: 'rain', hold: ['umbrella', 'boots'], hand: 'umbrella', beside: ['boots', 'rainbow', 'raincloud'], front: FRONT.barrel(), fact: ['🌈', 'You can see a rainbow only when the sun is behind you!'] },
   circus: { word: 'Circus', line: 'A Big Top', hat: 'top', sky: 'stars', hold: ['balls', 'star'], hand: 'balls', beside: ['bigtop', 'drum', 'balls'], front: FRONT.box('', 'red', 'yel'), fact: ['🎪', 'Juggling is great exercise for your brain as well as your hands!'] },
 };
-/** Pages and cover friends of a theme for the species S. */
-export function themeBook(name, S) {
+/** Everyday things, for books without a theme. */
+const EVERYDAY = { sky: 'hearts', hat: 'none', things: ['beachball', 'sunflower', 'cupcake', 'balls', 'gift'] };
+const DECO = { stars: c => P.star(c, 0, 0, 15), hearts: c => P.heart(c, 0, 0, 14), flakes: c => [0, 60, 120].forEach(a => { const q = a / 57.3; c.line([[-15 * Math.cos(q), -15 * Math.sin(q)], [15 * Math.cos(q), 15 * Math.sin(q)]], { w: .85 }); }), bats: c => c.at({ s: .5 }, () => OBJ.bat(c)), notes: c => c.at({ s: .42 }, () => OBJ.note(c)), butterflies: c => P.butterfly(c, 0, 0, 21), sun: c => P.flower(c, 0, 0, 16), rain: c => f(c, smooth([[0, -18], [-11, 4], [0, 14], [11, 4]]), 'blue') };
+// Where each pose touches the ground (or the seat, the bar, the edge), and its middle.
+const FOOT = { sit: 243, teddy: 244, stand: 230, wave: 264, back: 246, jump: 260, side: 206, belly: 112, sleep: 112, peek: 84, hang: -150 }, MIDDLE = { stand: 104, sleep: 86, belly: 96 };
+/** One page: the animal S in a stage, with the things of a theme. turn mirrors it and starts with another thing. */
+export function stagePage(name, theme, S, turn = 0) {
+  const T = theme ? THEMES[theme] : EVERYDAY, stage = isMix(name) ? mixStage(name) : STAGES[name]; if (!stage) throw Error(`No scene "${name}". Known: ${Object.keys(STAGES).join(', ')}`);
+  const plain = !S.horns && !S.plates && S.crest !== 'spikes' && S.ear !== 'long' && S.ear !== 'banana' && !S.wool, all = theme ? [...new Set([...T.beside, ...T.hold])].filter(k => k !== 'star' && k !== 'heart') : T.things, n = all.length;
+  const thing = i => OBJ[all[(((i + turn) % n) + n) % n]], tall = 1 / (1 + (S.neck ?? 0) / 330), wide = S.ear === 'elephant' ? .86 : S.ear === 'big' || S.mane ? .92 : 1;
+  return { name: isMix(name) ? mixText(name) : name, lw: 2.9, draw: c => c.at({ flip: turn % 2 === 1 }, () => { let last; const heads = [], tops = [], spot = (x, y) => { const m = c.m; return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; }; // no star or heart on a face
+    stage(c, { w: wide,
+      a: (pose, x, y, s, o = {}) => { const { hat, hold, ...r } = o, q = s * (pose === 'peek' ? 1 : tall) * wide, at = { x: x - (MIDDLE[pose] ?? 0) * q, y: y - FOOT[pose] * q, s: q }; heads.push([...spot(at.x, at.y - (pose === 'peek' || pose === 'sleep' || pose === 'belly' ? 0 : S.neck ?? 0) * q), q]); tops.push(at.y - ((['peek', 'sleep', 'belly'].includes(pose) ? 0 : S.neck ?? 0) + (S.ear === 'long' ? 200 : S.horns === 'antler' ? 178 : S.horns === 'unicorn' ? 150 : plain && hat !== 0 && HAT[T.hat] ? 158 : S.horns || S.plates || S.crest || S.ear === 'banana' ? 128 : 112)) * q); if (pose === 'peek') last = at;
+        c.at(at, () => animal(c, S, pose, { ...(plain && hat !== 0 && HAT[T.hat] ? { hat: HAT[T.hat] } : {}), ...(hold ? { hold } : {}), short: 1, ...r })); },
+      high: () => Math.min(...tops), p: () => c.at(last, () => paws(c, S)),
+      o: (i, x, y, s = 1) => c.at({ x, y: y - 41 * s, s }, () => thing(i)(c)), c: (i, x, y, s = 1) => c.at({ x, y, s }, () => thing(i)(c)),
+      d: (L, s = 1) => L.forEach(([x, y]) => heads.some(([a, b, q]) => Math.abs(spot(x, y)[0] - a) < 128 * q + 16 && spot(x, y)[1] > b - 160 * q - 16 && spot(x, y)[1] < b + 90 * q) || c.at({ x, y, s }, () => DECO[T.sky](c))),
+    }); }) };
+}
+/** Scenes that would look odd in a theme. */
+export const ODD = { beach: ['sled', 'snowglobe', 'bed', 'armchair'], winter: ['surf', 'float', 'flowerSeat', 'shower'], christmas: ['surf', 'float', 'flowerSeat', 'shower'], space: ['surf', 'farm', 'sled', 'well', 'barrow'], bedtime: ['surf', 'skateboard', 'scooter'], garden: ['sled', 'snowglobe'], easter: ['sled'], farm: ['sled', 'surf', 'snowglobe'], valentine: ['surf'], bakery: ['surf', 'sled'], school: ['surf', 'sled'], royal: ['surf'], halloween: ['surf', 'float'], pirate: ['sled', 'snowglobe'], rainy: ['sled', 'snowglobe'], circus: ['sled', 'surf'], music: ['sled'], sports: ['bed'], camping: ['sled', 'shower'], birthday: ['sled', 'surf'] };
+/** Text, pages and cover friends of a theme for the species S. scenes: names from STAGES. */
+export function themeBook(name, S, scenes = []) {
   const T = THEMES[name]; if (!T) throw Error(`No theme "${name}". Known: ${Object.keys(THEMES).join(', ')}`);
-  const plain = !S.horns && !S.plates && S.crest !== 'spikes' && S.ear !== 'long' && S.ear !== 'banana' && !S.wool, H = (S.neck ?? 0) + (plain ? 0 : 44), wide = ['elephant', 'side', 'big'].includes(S.ear) ? 22 : 0;
-  const dress = plain ? { hat: HAT[T.hat] } : { }, bow = plain ? {} : { extra: q => P.bow(q, 0, 92, 22) }, top = H + (plain && HAT[T.hat] ? 36 : 0);
-  const hold = (k, s = 1.2) => ({ hold: q => q.at({ x: 0, y: 134, s }, () => OBJ[k](q)), holdW: 38 }), hand = { hand: q => q.at({ x: 146 + wide, y: 4, s: .95 }, () => OBJ[T.hand](q)) };
-  const beside = (c, k, s = 1.5, x = 180 + wide * .4) => c.at({ x, y: 240 - 40 * s, s }, () => OBJ[k](c)), page = (n, draw, lw = 3.1) => ({ name: n, lw, draw });
-  const A = (c, pose, o) => animal(c, S, pose, o);
+  const plain = !S.horns && !S.plates && S.crest !== 'spikes' && S.ear !== 'long' && S.ear !== 'banana' && !S.wool, dress = plain ? { hat: HAT[T.hat] } : {}, A = (c, pose, o) => animal(c, S, pose, o);
   return {
     fact: { emoji: T.fact[0], text: T.fact[1] }, title: (many, one) => `${T.word} ${many}: ${T.line} Coloring Book for Kids`,
-    pages: [
-      page('hello', c => { A(c, 'wave', { ...dress, ...bow }); sky[T.sky](c, top); }),
-      page('hold ' + T.hold[0], c => A(c, 'teddy', { ...hold(T.hold[0]), eye: 'happy' }), 3.4),
-      page('peek', c => A(c, 'peek', { ...dress, front: T.front })),
-      page('beside ' + T.beside[0], c => { A(c, 'sit', { ...bow }); beside(c, T.beside[0], 1.7, 194 + wide * .4); }),
-      page('walk', c => { A(c, 'stand', { legs: 'walk' }); sky[T.sky](c, (S.neck ?? 0) * .6 - 14); P.ground(c, -96, 270, 232); }, 3),
-      page('wave ' + T.hand, c => A(c, 'wave', { ...hand, eye: 'happy' }), 3.4),
-      page('sleep', c => { A(c, 'sleep', { zzz: false }); f(c, e(128, -46, 8), 'wht', .9); f(c, e(146, -66, 12), 'wht', .9); f(c, scallop(e(214, -140, 78, 68), 11, .4), 'wht'); c.at({ x: 214, y: -140, s: 1.05 }, () => OBJ[T.beside[1]](c)); }) /* dreaming of it */,
-      page('hold ' + T.hold[1], c => { A(c, 'teddy', { ...dress, ...hold(T.hold[1]) }); [[-176, T.beside[2]], [178, T.beside[0]]].forEach(([x, k]) => c.at({ x: x + Math.sign(x) * wide * .3, y: 200, s: 1.1 }, () => OBJ[k](c))); P.ground(c, -220, 222, 246); }, 3.2),
-      page('family', c => { A(c, 'sit', { eye: 'happy' }); c.at({ x: 152, y: 124, s: .5 }, () => A(c, 'sit', plain ? dress : {})); c.at({ x: -158, y: 192, s: 1.15 }, () => OBJ[T.beside[2]](c)); }),
-      page('beside ' + T.beside[1], c => { A(c, 'sit', { ...dress, eye: 'wink' }); beside(c, T.beside[1], 1.5); P.ground(c, -110, 250, 244); }),
-    ],
-    cover: { scene: name, friends: [c => A(c, 'teddy', { ...hold(T.hold[0]), eye: 'happy' }), c => A(c, 'wave', dress), c => A(c, 'sit', { lash: true, ...(plain ? dress : {}) })] },
+    pages: scenes.map((n, i) => stagePage(n, name, S, i + S.name.length)),
+    cover: { scene: name, friends: [c => A(c, 'teddy', { hold: q => q.at({ x: 0, y: 134, s: 1.2 }, () => OBJ[T.hold[0]](q)), holdW: 38, eye: 'happy' }), c => A(c, 'wave', dress), c => A(c, 'sit', { lash: true, ...dress })] },
   };
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A whole coloring book from one word. The model (any model, or none) only fills in a small plan; this file checks it and the engine draws.
 import fs from 'fs'; import path from 'path'; import { spawnSync } from 'child_process'; import { pathToFileURL, fileURLToPath } from 'url';
-import { ANIMALS, findAnimal } from './animals.mjs'; import { SCENES, FOOD, choices } from './auto.mjs'; import { THEMES, themeBook } from './themes.mjs';
+import { ANIMALS, findAnimal } from './animals.mjs'; import { SCENES, FOOD, choices } from './auto.mjs'; import { THEMES, themeBook } from './themes.mjs'; import { STAGE_NAMES } from './stages.mjs'; import { pickScenes, readLibrary, libraryFile } from './doubles.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const HELP = `Make a coloring book (PDF, cover picture, preview).
 
@@ -12,6 +12,8 @@ const HELP = `Make a coloring book (PDF, cover picture, preview).
   node make.mjs plan.json                            from a plan file
   node make.mjs "red panda" --prompt                 prints a prompt for any chat; save its answer as plan.json
   node make.mjs --list                               animals, themes, foods and scenes
+
+Every new book gets scenes that your earlier books in the same folder do not have (coloring-library.json remembers them).
 
 Options: --out folder   --theme name   --author "Pen name"   --plan-only   --url address
 The key for a server goes in the environment variable LLM_API_KEY, never on the command line.`;
@@ -77,13 +79,13 @@ export function clean(k, raw) {
   const one = v => (Array.isArray(v) ? v[0] : v), food = String(one(r.food) ?? '').toLowerCase().trim();
   const f = Object.keys(FOOD).find(x => x === food || x + 's' === food); if (!f) fixed.push('food');
   // scenes: known words that suit the animal, no repeats; then filled up to 10 so that every kind of page is there
-  const asked = (Array.isArray(r.scenes) ? r.scenes : String(r.scenes ?? '').split(/[,\n]/)).map(s => String(s?.name ?? s?.scene ?? s ?? '').toLowerCase().replace(/\(.*/, '').replace(/[^a-z]/g, ''));
-  let scenes = [...new Set(asked.filter(s => ok.includes(s)))].slice(0, 11); if (scenes.length < 8) fixed.push(`scenes (${scenes.length} usable)`);
-  const group = s => SCENES[s][0], count = g => scenes.filter(s => group(s) === g).length;
+  const asked = (Array.isArray(r.scenes) ? r.scenes : String(r.scenes ?? '').split(/[,\n]/)).map(s => String(s?.name ?? s?.scene ?? s ?? '').toLowerCase().replace(/\(.*/, '').replace(/[^a-z]/g, '')).map(s => STAGE_NAMES.find(x => x.toLowerCase() === s) ?? s);
+  let scenes = [...new Set(asked.filter(s => ok.includes(s) || STAGE_NAMES.includes(s)))].slice(0, 11); if (scenes.length < 8) fixed.push(`scenes (${scenes.length} usable)`);
+  const mine = [...scenes], group = s => SCENES[s]?.[0] ?? 'stage', count = g => scenes.filter(s => group(s) === g).length;
   for (const g in MOST) while (count(g) > MOST[g]) scenes.splice(scenes.findLastIndex(s => group(s) === g), 1); // small models take the first words of the list, which gives two sleeping pages
   for (const s of [...c.pick, ...ok]) { if (scenes.length >= 10) break; if (!scenes.includes(s) && count(group(s)) < MOST[group(s)]) scenes.splice(scenes.length > 4 ? 3 + scenes.length % 3 : scenes.length, 0, s); }
   const own = r.fact && words(r.fact.text ?? r.fact); // only a plan file made by a person or a strong model has a fact
-  return { plan: { species: k, animal: n, title, food: f ?? choicesFood(k), scenes, fact: own && own.length <= 160 ? { emoji: words(r.fact.emoji) || emoji, text: own } : { emoji, text: fact }, ...(words(r.author) ? { author: words(r.author) } : {}) }, fixed };
+  return { plan: { species: k, animal: n, title, food: f ?? choicesFood(k), scenes, fact: own && own.length <= 160 ? { emoji: words(r.fact.emoji) || emoji, text: own } : { emoji, text: fact }, ...(words(r.author) ? { author: words(r.author) } : {}) }, fixed, asked: mine };
 }
 const choicesFood = k => ({ bunny: 'carrot', reindeer: 'carrot', llama: 'carrot', guineapig: 'carrot', cat: 'fish', otter: 'fish', polarbear: 'fish', capybara: 'watermelon', hippo: 'watermelon', meerkat: 'watermelon', badger: 'acorn', unicorn: 'cupcake', panda: 'leaf', koala: 'leaf', giraffe: 'leaf', beaver: 'leaf', stegosaurus: 'leaf', brachiosaurus: 'leaf', skunk: 'berry', bear: 'berry', redpanda: 'berry' })[k] ?? 'cupcake';
 
@@ -114,10 +116,12 @@ export async function planWith(k, o, tries = 2) {
   return { ...(best ?? clean(k, null)), log, answered: !!best };
 }
 
-export function build(plan, out) {
+export const slugOf = title => title.split(':')[0].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export function build(plan, out, library) {
   fs.mkdirSync(out, { recursive: true }); const file = path.join(out, 'book.mjs');
-  const run = p => { fs.writeFileSync(path.join(out, 'plan.json'), JSON.stringify(p, null, 1)); fs.writeFileSync(file, `import { autobook } from ${JSON.stringify(pathToFileURL(path.join(here, 'auto.mjs')).href)};\nexport default autobook(${JSON.stringify(p, null, 1)});\n`); return spawnSync(process.execPath, [path.join(here, 'book.mjs'), file, '--out', out], { encoding: 'utf8' }); };
-  let r = run(plan); if (r.status === 2 && !plan.theme) { console.log(r.stdout.trim() + '\nTrying again with the built-in pages.'); r = run({ ...plan, scenes: undefined }); }
+  const run = p => { fs.writeFileSync(path.join(out, 'plan.json'), JSON.stringify(p, null, 1)); fs.writeFileSync(file, `import { autobook } from ${JSON.stringify(pathToFileURL(path.join(here, 'auto.mjs')).href)};\nexport default autobook(${JSON.stringify(p, null, 1)});\n`); return spawnSync(process.execPath, [path.join(here, 'book.mjs'), file, '--out', out, ...(library ? ['--library', library] : [])], { encoding: 'utf8' }); };
+  const lib = libraryFile(out, library), me = path.basename(out); if (!plan.scenes?.length) plan = { ...plan, scenes: pickScenes({ ...plan, slug: me }, lib ? readLibrary(lib) : {}) };
+  let r = run(plan); if (r.status === 2) { console.log(r.stdout.trim() + '\nTrying again with other pages.'); const drop = new Set([...r.stdout.matchAll(/^FIX  page (\d+)/gm)].map(m => +m[1] - 1)), keep = plan.scenes.filter((_, i) => !drop.has(i)), old = plan.scenes.filter((_, i) => drop.has(i)); r = run({ ...plan, scenes: pickScenes({ ...plan, slug: me }, { ...(lib ? readLibrary(lib) : {}), '(dropped)': { species: plan.species, scenes: old } }, plan.scenes.length, keep) }); }
   return r;
 }
 
@@ -125,7 +129,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const argv = process.argv.slice(2), flags = new Set(['prompt', 'plan-only', 'list', 'help']), o = {}, rest = [];
   for (let i = 0; i < argv.length; i++) { if (argv[i].startsWith('--')) { const n = argv[i].slice(2); o[n] = flags.has(n) ? true : argv[++i]; } else rest.push(argv[i]); }
   const what = rest.join(' '), stop = (m, code = 1) => { console.log(m); process.exit(code); };
-  if (o.list) stop(`Animals: ${Object.values(ANIMALS).map(a => a[0]).join(', ')}\n\nThemes: ${Object.keys(THEMES).join(', ')}\n\nFoods: ${Object.keys(FOOD).join(', ')}\n\nScenes:\n${Object.entries(SCENE_TEXT).map(([k, v]) => `  ${k}: ${v}`).join('\n')}`, 0);
+  if (o.list) stop(`Animals: ${Object.values(ANIMALS).map(a => a[0]).join(', ')}\n\nThemes: ${Object.keys(THEMES).join(', ')}\n\nFoods: ${Object.keys(FOOD).join(', ')}\n\nBig scenes:\n  ${STAGE_NAMES.join(', ')}\n\nSimple scenes:\n${Object.entries(SCENE_TEXT).map(([k, v]) => `  ${k}: ${v}`).join('\n')}`, 0);
   if (!what || o.help) stop(HELP, what ? 1 : 0);
   const isFile = /\.json$/i.test(what); let raw = null;
   if (isFile) { if (!fs.existsSync(what)) stop(`No file "${what}".`); raw = readJson(fs.readFileSync(what, 'utf8')); if (!raw) stop(`"${what}" has no JSON object in it.`); }
@@ -134,11 +138,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (o.prompt) stop(prompt(k) + `\n\nAlso add: "species": "${k}"`, 0);
   let r;
   if (o.theme) { if (!THEMES[o.theme]) stop(`No theme "${o.theme}". Themes: ${Object.keys(THEMES).join(', ')}`); r = { plan: themePlan(k, o.theme) }; }
-  else if (o.model) { console.log(`Asking ${o.model} for a plan...`); r = await planWith(k, { model: o.model, url: o.url ?? process.env.LLM_BASE_URL ?? 'http://localhost:11434/v1', key: process.env.LLM_API_KEY }); r.log.forEach(l => console.log('  ' + l)); if (!r.answered) console.log('  Using the built-in plan instead.'); }
-  else { r = clean(k, raw); if (raw && r.fixed.length) console.log('Replaced in the plan: ' + r.fixed.join(', ')); if (!raw) r.plan.scenes = choices(k).pick; }
+  else if (o.model) { console.log(`Asking ${o.model} for a plan...`); r = await planWith(k, { model: o.model, url: o.url ?? process.env.LLM_BASE_URL ?? 'http://localhost:11434/v1', key: process.env.LLM_API_KEY }); r.log.forEach(l => console.log('  ' + l)); if (!r.answered) console.log('  Using the built-in plan instead.'); r.plan.scenes = r.asked.slice(0, 4); }
+  else { r = clean(k, raw); if (raw && r.fixed.length) console.log('Replaced in the plan: ' + r.fixed.join(', ')); r.plan.scenes = raw ? r.asked : undefined; }
   if (o.author) r.plan.author = o.author;
+  { const slug = slugOf(r.plan.title), out = path.resolve(o.out ?? path.join('books', slug)), lib = libraryFile(out, o.library), keep = r.plan.scenes ?? []; if (keep.length < 9) r.plan.scenes = pickScenes({ ...r.plan, slug: path.basename(out) }, lib ? readLibrary(lib) : {}, 10, keep); }
   if (o['plan-only']) stop(JSON.stringify(r.plan, null, 1), 0);
-  const slug = r.plan.title.split(':')[0].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), out = path.resolve(o.out ?? path.join('books', slug)), b = build(r.plan, out);
+  const slug = slugOf(r.plan.title), out = path.resolve(o.out ?? path.join('books', slug)), b = build(r.plan, out, o.library);
   console.log((b.stdout + b.stderr).trim()); if (b.status === 0) console.log(`\nDone. PDF: ${path.join(out, fs.readdirSync(out).find(f => f.endsWith('.pdf')) ?? '')}\nLook at: ${path.join(out, 'preview.png')}`);
   process.exitCode = b.status ?? 1;
 }

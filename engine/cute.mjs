@@ -146,11 +146,12 @@ export function head(c, species, o = {}) {
     if (S.ear !== 'none') ears(c, S.ear, { x: ex, y: ey, s: es, col: S.ear_col ?? S.col });
     let H = squircle(0, 0, rx, ry, S.pow ?? 2.45);
     if (S.ruff) H = fur(H, 34, .75, (x, y) => y > 12 && Math.abs(x) > rx * .62, .1);
-    c.within(H, { color: S.face_col ?? S.col }, () => marks(c, S));
+    c.within(H, { color: S.face_col ?? S.col }, () => { if (!o.back || ['stripes', 'spots', 'rosettes', 'skunk'].includes(S.mark)) marks(c, S); });
     if (S.horns === 'unicorn') c.within(poly([[-15, -ry + 12], [15, -ry + 12], [0, -ry - 62]]), { color: '#f7cf4a' }, () => [0, 20, 38].forEach(q => c.line([[-20, -ry + 2 - q], [20, -ry - 8 - q]], { w: .7 })));
     if (S.locks) c.shape(scallop(smooth([[-8, -ry - 6], [26, -ry + 2], [40, -44], [22, -28], [-2, -46], [-26, -30], [-36, -60]]), 8, .4), { color: '#f3a6c4' });
     if (S.wool) c.shape(scallop(smooth([[-70, -46], [-40, -92], [0, -104], [40, -92], [70, -46], [38, -42], [0, -48], [-38, -42]]), 13, .5), { color: S.col });
     if (S.tuft && !o.hat) c.lines([[[0, -ry + 2], [-10, -ry - 14], [-22, -ry - 18]], [[2, -ry + 2], [2, -ry - 18], [-3, -ry - 27]], [[5, -ry + 2], [14, -ry - 12], [22, -ry - 14]]]);
+    if (o.back) { o.hat && c.at({ y: 90 - ry }, () => o.hat(c, S)); return; } // seen from behind: no face
     const mw = S.muzzle, my = S.muzzleY ?? 42;
     if (mw === 'oval') c.shape(ellipse(0, my, 38, 30), { color: '#f6e3cb', w: .8 });
     if (mw === 'cheeks') c.shape([ellipse(-19, my, 25, 20), ellipse(19, my, 25, 20)], { color: '#fdf0dc', w: .8 });
@@ -246,9 +247,47 @@ export const POSES = {
     both(k => { if (a === 'down' || (a === 'wave' && k < 0)) c.shape(tube([[k * 52 * w, 104], [k * 70 * w, 138], [k * 58 * w, 170]], [32, 32, 30]), col); });
     neck(c, S); o.extra?.(c, S); head(c, S, { ...o, neckDone: 1 });
   },
+  /** Seen from behind, sitting. */
+  back(c, s, o = {}) {
+    const S = sp(s), w = S.chunky ?? 1; both(k => c.shape(ellipse(k * 58 * w, 206, 38, 38), { color: S.col }));
+    c.within(wool(S, smooth([[-44 * w, 62], [-66 * w, 130], [-70 * w, 196], [-40, 234], [40, 234], [70 * w, 196], [66 * w, 130], [44 * w, 62]]), 20), { color: S.col }, () => bodyMarks(c, S, [[-60, 110, 11, -1], [60, 110, 11, 1], [-60, 142, 11, -1], [60, 142, 11, 1]]));
+    if (S.tail !== 'none') tail(c, S, 24, 214, { s: .9 }); neck(c, S); o.extra?.(c, S); head(c, S, { ...o, back: 1, neckDone: 1 });
+  },
+  /** Hanging by both hands from a bar at y = -150. */
+  hang(c, s, o = {}) {
+    const S = sp(s), w = S.chunky ?? 1, x = S.head[0] + 26, col = { color: S.ear_col ?? S.col }; tail(c, S, 54 * w, 186);
+    both(k => { c.shape(tube([[k * 26 * w, 190], [k * 36 * w, 232], [k * 30 * w, 262]], [46, 42, 38]), col); toes(c, k * 30 * w, 262, 20, S.foot); });
+    both(k => c.shape(tube([[k * 40 * w, 112], [k * (x + 4), 50], [k * x, -60], [k * x, -150]], [34, 34, 32, 32]), col)); both(k => c.lines([[[k * x - 6, -160], [k * x - 6, -148]], [[k * x + 6, -160], [k * x + 6, -148]]], { w: .7 }));
+    c.within(wool(S, smooth([[-42 * w, 60], [-60 * w, 130], [-56 * w, 192], [-28, 216], [28, 216], [56 * w, 192], [60 * w, 130], [42 * w, 60]]), 20), { color: S.col }, () => { if (!S.wool && S.belly !== 0) c.shape(ellipse(0, 160, 38 * w, 46), { color: '#fbeedb', w: .8 }); bodyMarks(c, S, [[-54, 120, 11, -1], [54, 120, 11, 1], [-54, 150, 11, -1], [54, 150, 11, 1]]); });
+    neck(c, S); o.extra?.(c, S); head(c, S, { ...o, neckDone: 1 });
+  },
+  /** In the air: arms up, legs apart. */
+  jump(c, s, o = {}) {
+    const S = sp(s), w = S.chunky ?? 1, x = S.head[0], col = { color: S.ear_col ?? S.col }; tail(c, S, 58 * w, 170);
+    both(k => { c.shape(tube([[k * 26 * w, 176], [k * 86 * w, 196], [k * 116 * w, 240]], [48, 42, 36]), col); toes(c, k * 116 * w, 242, 20, S.foot); });
+    both(k => c.shape(tube([[k * 44 * w, 110], [k * (x + 2), 92], [k * (x + 40), 30]], [34, 32, 30]), col));
+    c.within(wool(S, smooth([[-42 * w, 60], [-60 * w, 126], [-52 * w, 184], [-24, 204], [24, 204], [52 * w, 184], [60 * w, 126], [42 * w, 60]]), 20), { color: S.col }, () => { if (!S.wool && S.belly !== 0) c.shape(ellipse(0, 150, 38 * w, 44), { color: '#fbeedb', w: .8 }); bodyMarks(c, S, [[-54, 118, 11, -1], [54, 118, 11, 1], [-54, 146, 11, -1], [54, 146, 11, 1]]); });
+    neck(c, S); o.extra?.(c, S); head(c, S, { ...o, neckDone: 1 });
+  },
+  /** Sitting sideways on something (seat at y = 206), legs and arms to the right. */
+  side(c, s, o = {}) {
+    const S = sp(s), w = S.chunky ?? 1, col = { color: S.ear_col ?? S.col }; if (S.tail !== 'none') tail(c, S, -44 * w, 184, { flip: true, s: .9 });
+    c.shape(tube([[10, 176], [92 * w, 172], [112 * w, 226]], [52, 46, 36]), col); c.shape(ellipse(124 * w, 238, 28, 15), col);
+    c.within(wool(S, smooth([[-38 * w, 60], [-58 * w, 130], [-56 * w, 186], [-20, 206], [40, 202], [52 * w, 150], [40 * w, 60]]), 20), { color: S.col }, () => bodyMarks(c, S, [[-50, 118, 11, -1], [-50, 148, 11, -1]]));
+    c.shape(tube([[4, 184], [80 * w, 184], [94 * w, 240]], [54, 48, 38]), col); c.shape(ellipse(106 * w, 252, 30, 16), col); toes(c, 110 * w, 252, 22, S.foot);
+    neck(c, S); o.extra?.(c, S); c.shape(tube([[8, 112], [54, 138], [104, 116]], [34, 32, 28]), col); c.lines([[[104, 108], [114, 110]], [[106, 118], [116, 119]]], { w: .7 }); head(c, S, { ...o, neckDone: 1 });
+  },
+  /** Lying on the tummy, feet up. Ground at y = 112. */
+  belly(c, s, o = {}) {
+    const S = sp(s), col = { color: S.ear_col ?? S.col }; both(k => { c.shape(tube([[200, 78], [228 + k * 12, 30], [206 + k * 20, -24]], [44, 38, 34]), col); c.shape(ellipse(204 + k * 20, -36, 20, 25, 10), col); }); if (S.tail !== 'none') tail(c, S, 176, 34, { s: .8 });
+    c.within(wool(S, smooth([[-20, 40], [60, 14], [150, 4], [218, 40], [218, 92], [150, 112], [20, 112]]), 20), { color: S.col }, () => bodyMarks(c, S, S.mark === 'stripes' ? [[110, 22, 9, 1], [150, 30, 9, 1]] : [[100, 36, 12], [146, 30, 13], [130, 66, 12]]));
+    both(k => { c.shape(ellipse(k * 42, 96, 32, 16), { color: S.col }); toes(c, k * 42 - 3, 97, 21, S.foot); }); o.extra?.(c, S); head(c, S, { noNeck: 1, ...o });
+  },
   /** Only head and paws over the edge of something. o.front(c) draws that thing; its top edge must be at y = 84. */
-  peek(c, s, o = {}) { const S = sp(s); o.behind?.(c, S); c.shape(smooth([[-60, 40], [-74, 130], [74, 130], [60, 40]]), { color: S.col }); head(c, S, { noNeck: 1, ...o }); o.front?.(c, S); both(k => { c.shape(ellipse(k * 58, 92, 25, 19), { color: S.col }); toes(c, k * 58, 94, 20, S.foot); }); },
+  peek(c, s, o = {}) { const S = sp(s); o.behind?.(c, S); const by = o.short ? 92 : 130; c.shape(smooth([[-60, 40], [-74, by], [74, by], [60, 40]]), { color: S.col }); head(c, S, { noNeck: 1, ...o }); o.front?.(c, S); if (!o.short) paws(c, S); },
 };
+/** The two paws of `peek`, over an edge at y = 84. */
+export const paws = (c, s) => { const S = sp(s); both(k => { c.shape(ellipse(k * 58, 92, 25, 19), { color: S.col }); toes(c, k * 58, 94, 20, S.foot); }); };
 // Parts behind the body: back plates, quills. Drawn first in every pose.
 function deco(c, S, pose) {
   if (S.plates) { const o = { color: S.col2 }; if (pose === 'stand') [[62, 64, 58, -112], [104, 58, 74, -98], [148, 60, 74, -82], [188, 74, 56, -62]].forEach(([x, y, L, a]) => c.shape(leaf(x, y + 14, L, L * .74, a), o)); else if (pose === 'sleep') [[70, -8, 56, -112], [108, -18, 66, -94], [150, -8, 60, -74], [184, 22, 48, -46]].forEach(([x, y, L, a]) => c.shape(leaf(x, y + 14, L, L * .74, a), o)); }

@@ -30,17 +30,27 @@ Animals: cat, tiger, lion, dog, fox, bear, panda, koala, bunny, mouse, elephant,
 
 Themes: birthday, christmas, halloween, easter, valentine, winter, beach, space, pirate, royal, farm, garden, bakery, school, sports, camping, music, bedtime, rainy, circus.
 
-`plan.json` (every key except `species` can be left out; wrong values are replaced, never fatal):
+`plan.json` (every key except `species` can be left out; wrong values are replaced, never fatal; missing scenes are filled with new ones, so leaving `scenes` out is best):
 
 ```json
 {
   "species": "panda",
   "title": "Playful Pandas: A Cozy Coloring Book for Kids",
   "food": "leaf",
-  "scenes": ["hello", "walk", "bath", "snack", "reading", "nap", "party", "ball", "family", "king"],
+  "scenes": ["train", "treehouse", "nap", "whaleRide", "painter"],
   "fact": { "emoji": "🐼", "text": "Giant pandas can spend up to 14 hours a day eating bamboo!" }
 }
 ```
+
+## No doubled pages
+
+A double is the same composition again, also with the face of another animal, another hat, or mirrored. Buyers notice it at once and it is the main reason they are unhappy. So the engine never repeats a page:
+
+- **It plans different scenes.** There are more than 100 big scenes (train, treehouse, submarine, whale ride...) and a mixer that builds thousands more from parts: what the animal sits on, its pose, what stands next to it, who is with it. A scene that an earlier book has is not used again.
+- **It looks at the finished pages.** Every page is compared with the other pages of the book and with all pages of the earlier books. If two are too alike the build fails with `FIX  page 3 ... is a double of page 7`, and `make.mjs` draws other scenes by itself.
+- **It remembers.** `coloring-library.json`, next to the book folders, holds the scenes and a small fingerprint of every page. Keep all books of one shop in one folder, and keep this file. `--library path` uses another one.
+
+When books are put together in one big book or a pack, the same rule holds for the whole pack: every page its own scene.
 
 If the animal is not in the list, say so and offer the nearest one. Only write your own drawing code (below) if you are good at coding and can look at pictures.
 
@@ -61,7 +71,7 @@ Output folder: `<slug>.pdf`, `cover.png`, `preview.png` (every page), `svg/` (ea
 
 1. **Choose the subject.** If the user has a list of existing books, check it so the new book is not a repeat.
 2. **Read `references/style.md`** once. It holds the house rules and the common mistakes to avoid.
-3. **Plan 9 to 11 pages that differ from each other**: greeting, eating, sleeping, playing, parent with baby, a scene, a costume or party, a side view. Children (and buyers) notice when the same drawing comes back with a different hat, so change pose, view and props, not only the face.
+3. **Plan 9 to 11 pages that differ from each other**: greeting, eating, sleeping, playing, parent with baby, a scene, a costume or party, a side view. The same pose with another hat or another animal's face is a double and the checker refuses it: change the place, the pose, the view and the props.
 4. **Write the book file** in the user's folder, not inside the skill. Start from the closest example:
    - `examples/capybara.mjs`: an animal from the kit, plus one own side view
    - `examples/whales.mjs`: an animal that is not in the kit, drawn from zero with one reusable function
@@ -99,14 +109,14 @@ For options, new species and drawing any other subject (dinosaurs, vehicles, foo
 
 ## Many books at once
 
-`engine/auto.mjs` writes a whole book from one line, choosing 10 different scenes from its library (hello, walk, bath, snack, nap, family, party and more):
+`engine/auto.mjs` writes a whole book from one line, with 10 different scenes. Use `make.mjs` when there are earlier books: it also checks against those.
 
 ```js
 import { autobook } from '<skill>/engine/auto.mjs';
 export default autobook({ species: 'otter', animal: 'otter', title: 'Oh-So-Cute Otters: A Playful Coloring Book for Kids', food: 'fish', fact: { emoji: '🦦', text: '...' } });
 ```
 
-`food`: watermelon, cupcake, heart, carrot, orange, fish, leaf, acorn, pie, berry. `scenes: [...]` picks the pages by hand when some do not suit the animal (no flowers for a polar bear); names are in `SCENES`. `extra: [pages]` adds own drawings, which makes the book more special. Still look at every preview.
+`food`: watermelon, cupcake, heart, carrot, orange, fish, leaf, acorn, pie, berry. `scenes: [...]` picks the pages by hand; `make.mjs --list` shows the names. `extra: [pages]` adds own drawings, which makes the book more special. Still look at every preview.
 
 ## Original art
 

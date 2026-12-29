@@ -1,6 +1,6 @@
 // Automatic books: autobook({species, title, animal, fact}) returns a complete book with 10 different pages.
 // The mix of scenes depends on the species name (or `seed`), so two books do not have the same pages in the same order.
-import { themeBook } from './themes.mjs';
+import { themeBook, stagePage } from './themes.mjs'; import { STAGES } from './stages.mjs'; import { isMix } from './mix.mjs'; import { pickScenes } from './doubles.mjs';
 import { animal, SPECIES, P, both, smooth, ellipse, leaf, rrect, poly, scallop, tube, star } from './cute.mjs';
 export const FOOD = { watermelon: [q => P.watermelon(q, 0, 124, 62), 50], cupcake: [q => P.cupcake(q, 0, 128, 40), 36], heart: [q => P.heart(q, 0, 130, 40), 36], carrot: [q => P.carrot(q, 0, 132, 84, 52), 30], orange: [q => P.orange(q, 0, 134, 32), 28], fish: [q => q.at({ x: 0, y: 132, s: .95 }, () => { q.shape(smooth([[34, 0], [66, -26], [58, 0], [66, 26]]), { color: '#58a7d8' }); q.shape(ellipse(0, 0, 44, 26), { color: '#58a7d8' }); q.solid(ellipse(-24, -6, 4, 5)); q.line([[-8, -20], [0, 0], [-8, 20]], { w: .75 }); }), 34],
   leaf: [q => { q.shape(leaf(-52, 146, 106, 54, -14), { color: '#7fae5b' }); q.line([[-46, 145], [0, 133], [44, 122]], { w: .75 }); }, 40], acorn: [q => { q.shape(smooth([[-24, 124], [-20, 152], [0, 170], [20, 152], [24, 124]]), { color: '#d9a066' }); q.shape(smooth([[-32, 126], [-26, 106], [0, 98], [26, 106], [32, 126], [0, 132]]), { color: '#9a6236' }); q.line([[0, 98], [4, 86]]); }, 30], pie: [q => { q.shape(poly([[-46, 112], [46, 112], [0, 176]]), { color: '#f7cf72' }); q.shape(tube([[-46, 112], [46, 112]], 16), { color: '#d9a066' }); q.shape(ellipse(-10, 132, 7), { w: .75 }); q.shape(ellipse(12, 134, 6), { w: .75 }); }, 40], berry: [q => { q.shape(smooth([[-34, 112], [0, 106], [34, 112], [26, 146], [0, 172], [-26, 146]]), { color: '#e8605f' }); q.shape([-150, -120, -90, -60, -30].map(a => leaf(0, 114, 30, 15, a)), { color: '#7fae5b', w: .85 }); [[-14, 130], [12, 128], [0, 146], [-10, 154], [12, 148]].forEach(([x, y]) => q.solid(leaf(x, y, 8, 5, 90, true))); }, 32] };
@@ -51,10 +51,10 @@ export function choices(species, seed) {
 }
 export function autobook(b) {
   const { S, r, plain, pick: mix } = choices(b.species, b.seed), pick = b.scenes ?? mix;
-  if (b.theme) { const T = themeBook(b.theme, S); return { title: b.title, animal: b.animal, fact: b.fact ?? T.fact, slug: b.slug, series: b.series, author: b.author, cover: b.cover ?? T.cover, pages: T.pages }; }
+  if (b.theme) { const T = themeBook(b.theme, S, b.scenes ?? pickScenes(b)); return { plan: b, title: b.title, animal: b.animal, fact: b.fact ?? T.fact, slug: b.slug, series: b.series, author: b.author, cover: b.cover ?? T.cover, pages: T.pages }; }
   const names = Object.keys(FOOD), f = FOOD[b.food ?? names[Math.floor(r() * names.length)]], o = { lash: b.lash ?? r() < .4, food: f }, lw = { walk: 3, tree: 2.9, meadow: 2.9, swim: 3, hug: 2.9, family: 3.1 };
   const front = (pose, x) => c => animal(c, S, pose, x);
-  return { title: b.title, animal: b.animal, fact: b.fact, slug: b.slug, series: b.series, author: b.author,
+  return { plan: { ...b, scenes: pick }, title: b.title, animal: b.animal, fact: b.fact, slug: b.slug, series: b.series, author: b.author,
     cover: b.cover ?? { friends: [front('teddy', { hold: f[0], holdW: f[1], eye: 'happy' }), front('wave', plain ? { hat: q => P.partyHat(q, -86) } : {}), front('sit', { lash: true })] },
-    pages: [...pick.map(k => ({ name: k, lw: lw[k] ?? 3.4, draw: c => SCENES[k][1](c, S, o) })), ...(b.extra ?? [])] };
+    pages: [...pick.map((k, i) => STAGES[k] || isMix(k) ? stagePage(k, '', S, i + S.name.length) : ({ name: k, lw: lw[k] ?? 3.4, draw: c => SCENES[k][1](c, S, o) })), ...(b.extra ?? [])] };
 }
