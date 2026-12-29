@@ -3,7 +3,7 @@
 // The memory is one file, coloring-library.json, next to the book folders: which scenes each book has, and a small fingerprint of every page.
 import fs from 'fs'; import path from 'path';
 import { STAGES } from './stages.mjs'; import { ODD } from './themes.mjs'; import { randomMix, keys, isMix, LAYOUTS } from './mix.mjs';
-export const IN_BOOK = .62, IN_LIBRARY = .8; // likeness from 0 to 1. Pages of one book must differ more than pages of two books.
+export const IN_BOOK = .62, IN_LIBRARY = .72; // likeness from 0 to 1. Pages of one book must differ more than pages of two books.
 export const libraryFile = (out, asked) => asked === 'none' ? null : path.resolve(asked ?? path.join(out, '..', 'coloring-library.json'));
 export const readLibrary = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return {}; } };
 export function remember(f, slug, entry) {
@@ -20,7 +20,7 @@ export function pickScenes({ species, theme, slug }, library = {}, n = 10, keep 
   const layouts = Object.keys(LAYOUTS), left = [];
   while (out.length < n) {
     if (!left.length) left.push(...layouts.map(l => [out.filter(s => s.split('.')[1] === l).length + r() * (attempt > 1 ? 4 : .9), l]).sort((a, b) => a[0] - b[0]).map(a => a[1])); const l = left.shift(), mine = out.filter(isMix).flatMap(s => s.split('.').slice(2));
-    let best = null; for (let i = 0; i < 150; i++) { const s = randomMix(r, theme, l), c = keys(s).reduce((a, q) => a + (used[q] ?? 0) * (q.startsWith('close') ? 6 : 1), 0) + s.split('.').slice(2).filter(x => x && x !== 'floor' && mine.includes(x)).length * .7; if (!best || c < best[0]) best = [c, s]; }
+    let best = null; for (let i = 0; i < 150; i++) { const s = randomMix(r, theme, l), c = keys(s).reduce((a, q) => a + (used[q] ?? 0) * (q.startsWith('poses') ? 3 : 1), 0) + s.split('.').slice(2).filter(x => x && x !== 'floor' && mine.includes(x)).length * .7; if (!best || c < best[0]) best = [c, s]; }
     keys(best[1]).forEach(q => used[q] = (used[q] ?? 0) + 1); out.push(best[1]);
   }
   // big stages and mixed scenes in turn, never two pages of one layout next to each other

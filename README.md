@@ -39,7 +39,7 @@ To put your pen name on every book, create `config.json` with `{ "author": "Your
 
 A double is the same composition again, also with the face of another animal, another hat, or mirrored. The engine never repeats a page:
 
-- **It plans different scenes.** There are more than 100 big scenes (train, treehouse, submarine, whale ride...) and a mixer that builds thousands more from parts: what the animal sits on, its pose, what stands next to it, who is with it. A scene that an earlier book has is not used again.
+- **It plans different scenes.** There are more than 100 big scenes (train, treehouse, submarine, whale ride...) and a mixer that builds thousands more from parts: what the animal sits on, its pose, what stands next to it, who is with it. It uses the parts and poses that earlier books used least. A scene that an earlier book has is not used again.
 - **It looks at the finished pages.** Every page is compared with the other pages of the book and with all pages of the earlier books. If two are too alike the build fails with `FIX  page 3 ... is a double of page 7`, and `make.mjs` draws other scenes by itself.
 - **It remembers.** `coloring-library.json`, next to the book folders, holds the scenes and a small fingerprint of every page. Keep all books of one shop in one folder, and keep this file. `--library path` uses another one.
 
