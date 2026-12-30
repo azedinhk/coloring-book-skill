@@ -41,6 +41,7 @@ A double is the same composition again, also with the face of another animal, an
 
 - **It plans different scenes.** There are more than 100 big scenes (train, treehouse, submarine, whale ride...) and a mixer that builds thousands more from parts: what the animal sits on, its pose, what stands next to it, who is with it. It uses the parts and poses that earlier books used least, and the same animal never gets the same poses twice. A scene that an earlier book has is not used again.
 - **It looks at the finished pages.** Every page is compared with the other pages of the book and with all pages of the earlier books. If two are too alike the build fails with `FIX  page 3 ... is a double of page 7`, and `make.mjs` draws other scenes by itself.
+- **It keeps no old drawings.** A new build removes the drawings of the build before, so they cannot end up in shop pictures. `SKILL.md` also lists what to renew when a book is drawn again.
 - **It remembers.** `coloring-library.json`, next to the book folders, holds the scenes and a small fingerprint of every page. Keep all books of one shop in one folder, and keep this file. `--library path` uses another one.
 
 ![Every page is another scene](docs/scenes.png)
@@ -107,7 +108,7 @@ Plans that were not perfect only needed one word replaced, which happens by itse
 | `engine/themes.mjs`, `scenes.mjs` | The themes and their covers |
 | `engine/animals.mjs` | Names and fun facts |
 | `examples/` | Books with hand-written drawings |
-| `test/` | `node test/test.mjs`, and `node test/models.mjs <model>` to try your own model |
+| `test/` | `node test/test.mjs`, `node test/rebuild.mjs` (a rebuilt book keeps no old drawings), and `node test/models.mjs <model>` to try your own model |
 
 ## Support
 

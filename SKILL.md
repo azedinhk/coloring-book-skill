@@ -52,6 +52,18 @@ A double is the same composition again, also with the face of another animal, an
 
 When books are put together in one big book or a pack, the same rule holds for the whole pack: every page its own scene.
 
+The check does not replace your eyes. Open `preview.png` and ask of every two pages: would a parent say "this is the same page"? If yes, draw one of them again, also when the check passed. For many books, put all pages on one big picture and look across the books too.
+
+## When a book is drawn again
+
+Old copies are how doubled pages come back after they were repaired: the book is new, but the shop, a pack or a picture still has the old one. So when a book changes, renew everything that was made from it, in this order:
+
+1. **The book.** Build it completely again. Fixing one page with `--only` makes a picture for you to look at, but not a new PDF.
+2. **Sample pictures.** Make them from the pages of the final PDF. Do not collect files from `svg/` by their position: a folder that was copied over an older one can hold drawings that are not in the book, and then buyers see pages they do not get. `report.json` names the real file of every page.
+3. **The text.** A "what is inside" list must name the pages of the new book.
+4. **Every copy**: each shop, each pack, each folder prepared for upload. Compare the files themselves (for example their SHA-256), not their names or dates.
+5. **Check the public page** at the end: the pictures shown there against the pages of the PDF that is sold there.
+
 If the animal is not in the list, say so and offer the nearest one. Only write your own drawing code (below) if you are good at coding and can look at pictures.
 
 ---
@@ -65,7 +77,7 @@ node <skill>/engine/book.mjs my-book.mjs --out my-book        # whole book
 node <skill>/engine/book.mjs my-book.mjs --out my-book --only 3   # one page, larger, for quick fixes
 ```
 
-Output folder: `<slug>.pdf`, `cover.png`, `preview.png` (every page), `svg/` (each page), `report.json`. Exit code 2 means the checker found something to fix.
+Output folder: `<slug>.pdf`, `cover.png`, `preview.png` (every page), `svg/` (each page of the last build), `report.json` (names and files of the pages). Exit code 2 means the checker found something to fix.
 
 ## Workflow
 
